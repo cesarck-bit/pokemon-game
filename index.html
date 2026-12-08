@@ -7,7 +7,64 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <!-- Screens and layout will be added in Step 1 -->
+  <header>
+    <h1>Pokémon Battle Arena</h1>
+  </header>
+
+  <main>
+    <!-- Screen 1: picker -->
+    <section id="picker-screen" class="screen">
+      <h2>Choose your fighters</h2>
+
+      <div class="picker-grid">
+        <div class="fighter-picker" id="picker-1">
+          <h3>Fighter 1</h3>
+          <input type="text" id="search-1" placeholder="Search a Pokémon..." autocomplete="off">
+          <ul id="suggestions-1" class="suggestions"></ul>
+          <p id="status-1" class="status"></p>
+          <div id="preview-1" class="preview"></div>
+        </div>
+
+        <div class="fighter-picker" id="picker-2">
+          <h3>Fighter 2</h3>
+          <input type="text" id="search-2" placeholder="Search a Pokémon..." autocomplete="off">
+          <ul id="suggestions-2" class="suggestions"></ul>
+          <p id="status-2" class="status"></p>
+          <div id="preview-2" class="preview"></div>
+        </div>
+      </div>
+
+      <button id="start-battle-btn" disabled>Start battle</button>
+    </section>
+
+    <!-- Screen 2: battle -->
+    <section id="battle-screen" class="screen hidden">
+      <div class="battle-grid">
+        <div class="fighter" id="fighter-1">
+          <h3 id="name-1"></h3>
+          <img id="sprite-1" alt="Fighter 1 sprite">
+          <div class="hp-bar"><div id="hp-fill-1" class="hp-fill"></div></div>
+          <p id="hp-text-1" class="hp-text"></p>
+          <div id="moves-1" class="moves"></div>
+        </div>
+
+        <div class="fighter" id="fighter-2">
+          <h3 id="name-2"></h3>
+          <img id="sprite-2" alt="Fighter 2 sprite">
+          <div class="hp-bar"><div id="hp-fill-2" class="hp-fill"></div></div>
+          <p id="hp-text-2" class="hp-text"></p>
+          <div id="moves-2" class="moves"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen 3: result -->
+    <section id="result-screen" class="screen hidden">
+      <h2 id="result-message"></h2>
+      <button id="play-again-btn">Play again</button>
+    </section>
+  </main>
+
   <script src="script.js"></script>
 </body>
 </html>
