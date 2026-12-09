@@ -5,8 +5,10 @@
    2. State
    3. Utilities
    4. API (fetch only, no DOM)
-   5. Search logic
-   6. Init
+   5. Render (DOM only)
+   6. Search logic
+   7. Selection logic
+   8. Init
    ========================================================================== */
 
 /* ==========================================================================
@@ -25,6 +27,9 @@ const SUGGESTION_LIMIT = 8;
 
 const state = {
   pokemonNames: [],
+  fighters: { 1: null, 2: null },
+  // Incremented on every selection so late responses can be ignored
+  requestIds: { 1: 0, 2: 0 },
 };
 
 /* ==========================================================================
@@ -83,7 +88,68 @@ async function fetchPokemon(nameOrId) {
 }
 
 /* ==========================================================================
-   5. SEARCH LOGIC
+   5. RENDER
+   ========================================================================== */
+
+// Show a message (loading, not found, error) under a search box
+function setStatus(slot, message) {
+  document.getElementById(`status-${slot}`).textContent = message;
+}
+
+// Draw the suggestion list, one "Select" button per name
+function renderSuggestions(slot, names) {
+  const list = document.getElementById(`suggestions-${slot}`);
+  list.innerHTML = "";
+
+  names.forEach((name) => {
+    const item = document.createElement("li");
+
+    const label = document.createElement("span");
+    label.textContent = `${name}`;
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Select";
+    button.addEventListener("click", () => selectPokemon(slot, name));
+
+    item.append(label, button);
+    list.appendChild(item);
+  });
+}
+
+// Draw the chosen Pokémon (sprite, name, HP), or clear the preview if null
+function renderPreview(slot, pokemon) {
+  const container = document.getElementById(`preview-${slot}`);
+  container.innerHTML = "";
+
+  if (!pokemon) {
+    return;
+  }
+
+  if (pokemon.frontSprite) {
+    const image = document.createElement("img");
+    image.src = pokemon.frontSprite;
+    image.alt = pokemon.name;
+    container.appendChild(image);
+  }
+
+  const name = document.createElement("p");
+  name.textContent = pokemon.name;
+
+  const hp = document.createElement("p");
+  hp.textContent = `HP: ${pokemon.hp}`;
+
+  container.append(name, hp);
+}
+
+// Enable "Start battle" only when both fighters are chosen
+function updateStartButton() {
+  const ready = state.fighters[1] !== null && state.fighters[2] !== null;
+  document.getElementById("start-battle-btn").disabled = !ready;
+}
+
+/* ==========================================================================
+   6. SEARCH LOGIC
    ========================================================================== */
 
 // Return up to SUGGESTION_LIMIT names matching the query (names that start with it first)
@@ -108,8 +174,19 @@ function setupSearchInputs() {
     const input = document.getElementById(`search-${slot}`);
 
     const handleSearch = debounce((value) => {
+      // The list failed to load: keep the error message that is already shown
+      if (state.pokemonNames.length === 0) {
+        return;
+      }
+
       const suggestions = getSuggestions(value);
-      console.log(`Fighter ${slot}:`, suggestions); // TEMP: replaced in Step 4
+      renderSuggestions(slot, suggestions);
+
+      if (value.trim() !== "" && suggestions.length === 0) {
+        setStatus(slot, "No Pokémon found.");
+      } else {
+        setStatus(slot, "");
+      }
     }, DEBOUNCE_DELAY_MS);
 
     input.addEventListener("input", (event) => handleSearch(event.target.value));
@@ -117,15 +194,64 @@ function setupSearchInputs() {
 }
 
 /* ==========================================================================
-   6. INIT
+   7. SELECTION LOGIC
+   ========================================================================== */
+
+// Load the chosen Pokémon into its slot
+async function selectPokemon(slot, name) {
+  const requestId = ++state.requestIds[slot];
+
+  state.fighters[slot] = null;
+  renderSuggestions(slot, []);
+  renderPreview(slot, null);
+  updateStartButton();
+  setStatus(slot, `Loading ${name}...`);
+  document.getElementById(`search-${slot}`).value = name;
+
+  try {
+    const pokemon = await fetchPokemon(name);
+
+    // A newer selection started while this one was loading: ignore this result
+    if (requestId !== state.requestIds[slot]) {
+      return;
+    }
+
+    state.fighters[slot] = pokemon;
+    setStatus(slot, "");
+    renderPreview(slot, pokemon);
+  } catch (error) {
+    if (requestId !== state.requestIds[slot]) {
+      return;
+    }
+
+    setStatus(
+      slot,
+      error.status === 404
+        ? "Pokémon not found."
+        : "Something went wrong. Please try again."
+    );
+  }
+
+  updateStartButton();
+}
+
+/* ==========================================================================
+   8. INIT
    ========================================================================== */
 
 async function init() {
   setupSearchInputs();
+  setStatus(1, "Loading Pokémon list...");
+  setStatus(2, "Loading Pokémon list...");
 
   try {
     state.pokemonNames = await fetchPokemonNames();
+    setStatus(1, "");
+    setStatus(2, "");
   } catch (error) {
+    const message = "Could not load the Pokémon list. Please reload the page.";
+    setStatus(1, message);
+    setStatus(2, message);
     console.error("Could not load the Pokémon list:", error.message);
   }
 }
