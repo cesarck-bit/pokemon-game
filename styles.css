@@ -2,3 +2,37 @@
 .hidden {
   display: none;
 }
+
+
+/* Battle screen */
+.battle-grid {
+  display: flex;
+  gap: 40px;
+}
+
+.fighter img {
+  width: 150px;
+  image-rendering: pixelated;
+}
+
+.hp-bar {
+  width: 200px;
+  height: 16px;
+  background: #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.hp-fill {
+  height: 100%;
+  width: 100%;
+  background: #4caf50;
+  transition: width 0.3s;
+}
+
+.moves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 260px;
+}

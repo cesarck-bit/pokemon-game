@@ -8,7 +8,8 @@
    5. Render (DOM only)
    6. Search logic
    7. Selection logic
-   8. Init
+   8. Battle logic
+   9. Init
    ========================================================================== */
 
 /* ==========================================================================
@@ -28,6 +29,7 @@ const SUGGESTION_LIMIT = 8;
 const state = {
   pokemonNames: [],
   fighters: { 1: null, 2: null },
+  currentHp: { 1: 0, 2: 0 },
   // Incremented on every selection so late responses can be ignored
   requestIds: { 1: 0, 2: 0 },
 };
@@ -148,6 +150,41 @@ function updateStartButton() {
   document.getElementById("start-battle-btn").disabled = !ready;
 }
 
+// Show one screen and hide the others
+function showScreen(screenId) {
+  ["picker-screen", "battle-screen", "result-screen"].forEach((id) => {
+    document.getElementById(id).classList.toggle("hidden", id !== screenId);
+  });
+}
+
+// Update the HP bar and the HP text of one fighter
+function renderHp(slot, current, max) {
+  const percent = max === 0 ? 0 : (current / max) * 100;
+  document.getElementById(`hp-fill-${slot}`).style.width = `${percent}%`;
+  document.getElementById(`hp-text-${slot}`).textContent = `${current} / ${max}`;
+}
+
+// Draw one fighter on the battle screen (fighter 1 shows its back, fighter 2 its front)
+function renderBattleFighter(slot, pokemon) {
+  const sprite = document.getElementById(`sprite-${slot}`);
+  const preferred = slot === 1 ? pokemon.backSprite : pokemon.frontSprite;
+  sprite.src = preferred || pokemon.frontSprite || pokemon.backSprite;
+  sprite.alt = pokemon.name;
+
+  document.getElementById(`name-${slot}`).textContent = pokemon.name;
+  renderHp(slot, pokemon.hp, pokemon.hp);
+
+  const movesContainer = document.getElementById(`moves-${slot}`);
+  movesContainer.innerHTML = "";
+
+  pokemon.moves.forEach((move) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = move;
+    movesContainer.appendChild(button);
+  });
+}
+
 /* ==========================================================================
    6. SEARCH LOGIC
    ========================================================================== */
@@ -236,11 +273,26 @@ async function selectPokemon(slot, name) {
 }
 
 /* ==========================================================================
-   8. INIT
+   8. BATTLE LOGIC
+   ========================================================================== */
+
+// Start the battle with the two chosen fighters
+function startBattle() {
+  [1, 2].forEach((slot) => {
+    state.currentHp[slot] = state.fighters[slot].hp;
+    renderBattleFighter(slot, state.fighters[slot]);
+  });
+
+  showScreen("battle-screen");
+}
+
+/* ==========================================================================
+   9. INIT
    ========================================================================== */
 
 async function init() {
   setupSearchInputs();
+  document.getElementById("start-battle-btn").addEventListener("click", startBattle);
   setStatus(1, "Loading Pokémon list...");
   setStatus(2, "Loading Pokémon list...");
 
