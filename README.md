@@ -4,6 +4,8 @@ A two-Pokémon battle game built with HTML, CSS, and vanilla JavaScript, powered
 
 **Live demo:** https://cesarck-bit.github.io/pokemon-game/
 
+**Video demo:** https://youtu.be/A_YLdxRoMDc 
+
 ## How to play
 
 1. Search for a Pokémon in each of the two boxes. Suggestions appear when you pause typing.
