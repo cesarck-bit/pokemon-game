@@ -23,6 +23,7 @@ const DEBOUNCE_DELAY_MS = 500;
 const SUGGESTION_LIMIT = 8;
 const MIN_DAMAGE = 5;
 const MAX_DAMAGE = 30;
+const RESULT_DELAY_MS = 800;
 
 /* ==========================================================================
    2. STATE
@@ -201,6 +202,12 @@ function disableMoveButtons() {
   });
 }
 
+// Show the result screen with the winner's name
+function renderResult(winnerName) {
+  document.getElementById("result-message").textContent = `${winnerName} wins!`;
+  showScreen("result-screen");
+}
+
 /* ==========================================================================
    6. SEARCH LOGIC
    ========================================================================== */
@@ -328,11 +335,29 @@ function attack(attackerSlot) {
   if (state.currentHp[defenderSlot] === 0) {
     state.battleOver = true;
     disableMoveButtons();
-    console.log(`${state.fighters[attackerSlot].name} wins!`); // TEMP: replaced in Step 7
+    const winnerName = state.fighters[attackerSlot].name;
+    setTimeout(() => renderResult(winnerName), RESULT_DELAY_MS);
   }
 }
 
+// Clear everything and go back to the picker for two new fighters
+function resetGame() {
+  [1, 2].forEach((slot) => {
+    // Invalidate any request still loading so it cannot fill a cleared slot
+    state.requestIds[slot]++;
+    state.fighters[slot] = null;
+    state.currentHp[slot] = 0;
 
+    document.getElementById(`search-${slot}`).value = "";
+    renderSuggestions(slot, []);
+    renderPreview(slot, null);
+    setStatus(slot, "");
+  });
+
+  state.battleOver = false;
+  updateStartButton();
+  showScreen("picker-screen");
+}
 
 
 /* ==========================================================================
@@ -342,6 +367,7 @@ function attack(attackerSlot) {
 async function init() {
   setupSearchInputs();
   document.getElementById("start-battle-btn").addEventListener("click", startBattle);
+  document.getElementById("play-again-btn").addEventListener("click", resetGame);
   setStatus(1, "Loading Pokémon list...");
   setStatus(2, "Loading Pokémon list...");
 
