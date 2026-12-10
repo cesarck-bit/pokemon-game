@@ -21,6 +21,8 @@ const POKEMON_LIST_LIMIT = 1000;
 const MOVES_PER_FIGHTER = 4;
 const DEBOUNCE_DELAY_MS = 500;
 const SUGGESTION_LIMIT = 8;
+const MIN_DAMAGE = 5;
+const MAX_DAMAGE = 30;
 
 /* ==========================================================================
    2. STATE
@@ -30,6 +32,7 @@ const state = {
   pokemonNames: [],
   fighters: { 1: null, 2: null },
   currentHp: { 1: 0, 2: 0 },
+  battleOver: false,
   // Incremented on every selection so late responses can be ignored
   requestIds: { 1: 0, 2: 0 },
 };
@@ -46,6 +49,11 @@ function debounce(callback, delay) {
     clearTimeout(timeoutId);
     timeoutId = setTimeout(() => callback(...args), delay);
   };
+}
+
+// Returns a random integer between min and max, both included
+function randomInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
 /* ==========================================================================
@@ -181,7 +189,15 @@ function renderBattleFighter(slot, pokemon) {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = move;
+    button.addEventListener("click", () => attack(slot));
     movesContainer.appendChild(button);
+  });
+}
+
+// Disable every move button (used when the battle ends)
+function disableMoveButtons() {
+  document.querySelectorAll(".moves button").forEach((button) => {
+    button.disabled = true;
   });
 }
 
@@ -278,6 +294,7 @@ async function selectPokemon(slot, name) {
 
 // Start the battle with the two chosen fighters
 function startBattle() {
+    state.battleOver = false;
   [1, 2].forEach((slot) => {
     state.currentHp[slot] = state.fighters[slot].hp;
     renderBattleFighter(slot, state.fighters[slot]);
@@ -285,6 +302,38 @@ function startBattle() {
 
   showScreen("battle-screen");
 }
+
+
+// Random damage: from MIN_DAMAGE up to the smaller of MAX_DAMAGE and (max HP - 1),
+// so no single hit can take a full-HP fighter down. At least 1 so every battle can end.
+function getRandomDamage(defenderMaxHp) {
+  const maxDamage = Math.max(1, Math.min(MAX_DAMAGE, defenderMaxHp - 1));
+  const minDamage = Math.min(MIN_DAMAGE, maxDamage);
+  return randomInt(minDamage, maxDamage);
+}
+
+// The attacker hits the opponent: lower HP, update the bar, check for the end
+function attack(attackerSlot) {
+  if (state.battleOver) {
+    return;
+  }
+
+  const defenderSlot = attackerSlot === 1 ? 2 : 1;
+  const defender = state.fighters[defenderSlot];
+  const damage = getRandomDamage(defender.hp);
+
+  state.currentHp[defenderSlot] = Math.max(0, state.currentHp[defenderSlot] - damage);
+  renderHp(defenderSlot, state.currentHp[defenderSlot], defender.hp);
+
+  if (state.currentHp[defenderSlot] === 0) {
+    state.battleOver = true;
+    disableMoveButtons();
+    console.log(`${state.fighters[attackerSlot].name} wins!`); // TEMP: replaced in Step 7
+  }
+}
+
+
+
 
 /* ==========================================================================
    9. INIT
